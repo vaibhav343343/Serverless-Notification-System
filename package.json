@@ -1,0 +1,19 @@
+{
+  "name": "serverless-notification-system",
+  "version": "1.0.0",
+  "description": "A serverless notification system using AWS Lambda and SNS/SES",
+  "main": "src/handler.js",
+  "scripts": {
+    "start": "serverless offline",
+    "deploy": "serverless deploy"
+  },
+  "dependencies": {
+    "aws-sdk": "^2.1400.0"
+  },
+  "devDependencies": {
+    "serverless": "^3.0.0",
+    "serverless-offline": "^12.0.4"
+  },
+  "author": "Vaibhav",
+  "license": "MIT"
+}
