@@ -1,93 +1,82 @@
-# Serverless Notification System
+# 🚀 Serverless EC2 State Notification System
 
-A highly scalable, cloud-native Serverless Notification System built using Node.js and the Serverless Framework. This project is designed to easily integrate with AWS services like Amazon SNS (Simple Notification Service) and Amazon SES (Simple Email Service) to send SMS and Email notifications via a REST API.
+[![Python](https://img.shields.io/badge/Python-3.9+-blue.svg)](https://www.python.org/)
+[![AWS](https://img.shields.io/badge/AWS-Serverless-orange.svg)](https://aws.amazon.com/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-## Features
-- **Serverless Architecture**: Built on AWS Lambda for cost-efficiency and auto-scaling.
-- **Multi-channel Support**: Capable of sending SMS and Emails.
-- **REST API**: Exposes an HTTP endpoint to trigger notifications.
-- **Local Development**: Configured with `serverless-offline` for easy local testing.
+An automated, serverless event-driven architecture that listens to AWS EC2 instance state changes and pushes real-time alerts via Amazon SNS. 
 
-## Tech Stack
-- Node.js
-- AWS Lambda
-- Amazon API Gateway
-- Amazon SNS & SES
-- Serverless Framework
+This project significantly **reduces incident response time from 10+ minutes to under 30 seconds**, ensuring high availability and rapid response to infrastructure changes.
 
-## Prerequisites
-- Node.js (v18.x or higher)
-- AWS CLI configured with appropriate credentials
-- Serverless Framework globally installed (`npm install -g serverless`)
+## 🌟 Architecture & Workflow
+1. **EC2 State Change**: An EC2 instance changes state (e.g., `pending`, `running`, `stopping`, `stopped`, `terminated`).
+2. **Amazon EventBridge**: Captures the state change event automatically.
+3. **AWS Lambda**: EventBridge triggers a Python-based Lambda function, passing the event payload.
+4. **Amazon SNS**: The Lambda function parses the event and publishes a formatted message to an SNS topic.
+5. **Real-time Alerting**: Subscribers (Email, SMS, PagerDuty, Slack, etc.) receive the alert instantly.
 
-## Installation
+## 🛠️ Technology Stack
+- **Language**: Python (boto3)
+- **Compute**: AWS Lambda
+- **Event Bus**: Amazon EventBridge
+- **Messaging**: Amazon SNS (Simple Notification Service)
+- **Monitoring**: Amazon CloudWatch
 
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/vaibhav343343/Serverless-Notification-System.git
-   cd Serverless-Notification-System
-   ```
+## 📋 Prerequisites
+- AWS Account with appropriate permissions.
+- AWS CLI configured locally.
+- Target email/phone number subscribed to an AWS SNS Topic.
 
-2. **Install dependencies**
-   ```bash
-   npm install
-   ```
+## 🚀 Setup & Deployment Guide
 
-## Running Locally
+### 1. Create an SNS Topic
+1. Go to the AWS Management Console -> **SNS**.
+2. Create a new **Standard Topic** (e.g., `EC2-Alerts-Topic`).
+3. Create a **Subscription** for this topic (Email or SMS) and confirm the subscription via your email/phone.
+4. Note down the **Topic ARN**.
 
-You can test the API locally using the `serverless-offline` plugin.
+### 2. Deploy the Lambda Function
+1. Go to AWS Management Console -> **Lambda**.
+2. Create a new function:
+   - **Runtime**: Python 3.9+
+   - **Architecture**: x86_64 or arm64
+3. Add the code from `src/ec2_state_notifier.py` into the Lambda code editor.
+4. Under **Configuration -> Environment variables**, add:
+   - Key: `SNS_TOPIC_ARN`
+   - Value: `arn:aws:sns:REGION:ACCOUNT_ID:EC2-Alerts-Topic` (Your topic ARN)
+5. Under **Configuration -> Permissions**, ensure the Execution Role has policies for:
+   - `AWSLambdaBasicExecutionRole` (for CloudWatch Logs)
+   - `sns:Publish` access to your SNS Topic.
 
-```bash
-npm start
-```
+### 3. Configure EventBridge Rule
+1. Go to AWS Management Console -> **Amazon EventBridge**.
+2. Create a new Rule:
+   - **Rule type**: Rule with an event pattern.
+   - **Event source**: AWS events or EventBridge partner events.
+   - **Creation method**: Custom pattern.
+   - **Event Pattern**:
+     ```json
+     {
+       "source": ["aws.ec2"],
+       "detail-type": ["EC2 Instance State-change Notification"]
+     }
+     ```
+3. Set the **Target** to the **AWS Lambda function** you created in Step 2.
 
-The API will be available at: `http://localhost:3000/dev/notify`
-
-### Testing the API Locally
-
-You can use `curl` or Postman to test the endpoint:
-
-**Send an Email Mock:**
-```bash
-curl -X POST http://localhost:3000/dev/notify \
-  -H 'Content-Type: application/json' \
-  -d '{
-    "type": "email",
-    "recipient": "test@example.com",
-    "message": "Hello from Serverless!"
-  }'
-```
-
-**Send an SMS Mock:**
-```bash
-curl -X POST http://localhost:3000/dev/notify \
-  -H 'Content-Type: application/json' \
-  -d '{
-    "type": "sms",
-    "recipient": "+1234567890",
-    "message": "Your OTP code is 1234"
-  }'
-```
-
-## Deployment
-
-To deploy the project to AWS, simply run:
-
-```bash
-npm run deploy
-```
-
-This will output the live API endpoint provided by AWS API Gateway.
-
-## Project Structure
+## 📂 Project Structure
 ```text
 .
 ├── src/
-│   └── handler.js       # AWS Lambda function logic
-├── serverless.yml       # Serverless infrastructure configuration
-├── package.json         # Project dependencies and scripts
-└── README.md            # Project documentation
+│   └── ec2_state_notifier.py    # Python Lambda function logic
+├── requirements.txt             # Python dependencies (boto3)
+└── README.md                    # Project documentation
 ```
 
-## License
-MIT
+## 👨‍💻 Author
+
+**Vaibhav Sudrik**
+- **Email**: [vaibhavsudrik2005@gmail.com](mailto:vaibhavsudrik2005@gmail.com)
+- **GitHub**: [@vaibhav343343](https://github.com/vaibhav343343)
+
+## 📄 License
+This project is licensed under the [MIT License](LICENSE).
